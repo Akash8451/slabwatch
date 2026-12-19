@@ -8,3 +8,7 @@ region = "ap-south-1"
 confirm_changeset = true
 capabilities = "CAPABILITY_IAM"
 parameter_overrides = "AlertEmail=\"\""
+image_repositories = []
+
+[default.global.parameters]
+region = "ap-south-1"
