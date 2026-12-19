@@ -1,0 +1,185 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: SlabWatch - Winter Electricity-Meter OCR & Tariff-Jump Forecaster (ap-south-1)
+
+Parameters:
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: Optional email to auto-subscribe to SNS slab-jump alerts
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 20
+    MemorySize: 256
+    Architectures:
+      - x86_64
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref SlabWatchTable
+        UPLOAD_BUCKET: !Ref MeterUploadsBucket
+        ALERT_TOPIC_ARN: !Ref SlabAlertTopic
+
+Resources:
+  # 1. HTTP API Gateway with open CORS for localhost + Amplify
+  SlabWatchHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: prod
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+          - X-User-Id
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+
+  # 2. S3 Bucket for Meter Photos (Direct Browser Presigned PUT)
+  MeterUploadsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders:
+              - "*"
+            AllowedMethods:
+              - PUT
+              - GET
+              - HEAD
+            AllowedOrigins:
+              - "*"
+            ExposedHeaders:
+              - ETag
+            MaxAge: 3000
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireOldUploadsAfter30Days
+            Status: Enabled
+            ExpirationInDays: 30
+
+  # 3. Single-Table DynamoDB (PK/SK)
+  SlabWatchTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+
+  # 4. SNS Topic for RED Slab-Jump Alerts
+  SlabAlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: SlabWatch Alerts
+
+  SlabAlertEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref SlabAlertTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  # 5. Lambda Functions
+  ProfileFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions.profile.app.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SlabWatchTable
+      Events:
+        PostProfile:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SlabWatchHttpApi
+            Path: /profile
+            Method: POST
+
+  UploadUrlFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions.upload_url.app.lambda_handler
+      Policies:
+        - S3WritePolicy:
+            BucketName: !Ref MeterUploadsBucket
+      Events:
+        PostUploadUrl:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SlabWatchHttpApi
+            Path: /upload-url
+            Method: POST
+
+  ProcessMeterFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions.process_meter.app.lambda_handler
+      Timeout: 30
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref MeterUploadsBucket
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SlabWatchTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt SlabAlertTopic.TopicName
+        - Statement:
+            - Effect: Allow
+              Action:
+                - textract:DetectDocumentText
+              Resource: "*"
+      Events:
+        ScanReading:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SlabWatchHttpApi
+            Path: /readings/scan
+            Method: POST
+
+  DashboardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions.dashboard.app.lambda_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref SlabWatchTable
+      Events:
+        GetDashboard:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SlabWatchHttpApi
+            Path: /dashboard
+            Method: GET
+
+Outputs:
+  ApiEndpoint:
+    Description: Base URL for SlabWatch HTTP API
+    Value: !Sub "https://${SlabWatchHttpApi}.execute-api.${AWS::Region}.amazonaws.com/prod"
+  UploadBucketName:
+    Description: S3 Bucket for meter photo uploads
+    Value: !Ref MeterUploadsBucket
+  DynamoDBTableName:
+    Description: DynamoDB table name
+    Value: !Ref SlabWatchTable
+  SnsTopicArn:
+    Description: SNS Topic ARN for slab-jump alerts
+    Value: !Ref SlabAlertTopic

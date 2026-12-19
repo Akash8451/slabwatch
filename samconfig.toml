@@ -1,0 +1,10 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "slabwatch-winter-hacks"
+resolve_s3 = true
+s3_prefix = "slabwatch-winter-hacks"
+region = "ap-south-1"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "AlertEmail=\"\""
