@@ -1,6 +1,6 @@
 import unittest
 from datetime import datetime, timezone
-from shared.slab_engine import compute_bill, project_cycle, extract_meter_kwh_from_textract
+from shared.slab_engine import compute_bill, project_cycle, extract_meter_kwh_from_rekognition
 
 
 class TestSlabEngine(unittest.TestCase):
@@ -31,7 +31,7 @@ class TestSlabEngine(unittest.TestCase):
         self.assertEqual(proj["heaterHoursToCutPerDay"], 2.0)
         self.assertGreater(proj["potentialSavingsInr"], 0)
 
-    def test_textract_lcd_extractor_ignores_serial_and_picks_tallest_digits(self):
+    def test_rekognition_lcd_extractor_ignores_serial_and_picks_tallest_digits(self):
         fake_blocks = [
             {
                 "BlockType": "WORD",
@@ -58,7 +58,7 @@ class TestSlabEngine(unittest.TestCase):
                 "Geometry": {"BoundingBox": {"Height": 0.02}},
             },
         ]
-        res = extract_meter_kwh_from_textract(fake_blocks, min_kwh=4000.0)
+        res = extract_meter_kwh_from_rekognition(fake_blocks, min_kwh=4000.0)
         self.assertEqual(res["kwh"], 4218.5)
         self.assertEqual(res["confidence"], 96.4)
         self.assertFalse(res["needsManualReview"])

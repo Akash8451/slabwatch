@@ -5,7 +5,16 @@ from datetime import datetime, timezone
 import boto3
 from shared.db import api_response, get_user_id
 
-s3_client = boto3.client("s3")
+# s3_client = boto3.client("s3")
+from botocore.config import Config
+
+region = os.environ.get("AWS_REGION", "ap-south-1")
+s3_client = boto3.client(
+    "s3",
+    region_name=region,
+    endpoint_url=f"https://s3.{region}.amazonaws.com",
+    config=Config(signature_version="s3v4"),
+)
 
 
 def lambda_handler(event, context):

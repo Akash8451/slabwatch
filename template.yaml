@@ -144,7 +144,7 @@ Resources:
         - Statement:
             - Effect: Allow
               Action:
-                - textract:DetectDocumentText
+                - rekognition:DetectText
               Resource: "*"
       Events:
         ScanReading:

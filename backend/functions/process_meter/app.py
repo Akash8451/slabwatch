@@ -2,10 +2,11 @@ import json
 import os
 from datetime import datetime, timezone
 import boto3
+from botocore.exceptions import ClientError
 from shared.db import get_table, to_decimal, api_response, get_user_id
-from shared.slab_engine import extract_meter_kwh_from_textract, project_cycle
+from shared.slab_engine import extract_meter_kwh_from_rekognition, project_cycle
 
-textract_client = boto3.client("textract")
+rekognition_client = boto3.client("rekognition")
 sns_client = boto3.client("sns")
 
 
@@ -18,6 +19,9 @@ def lambda_handler(event, context):
     user_id = get_user_id(event, body)
     s3_key = body.get("s3Key")
     manual_kwh = body.get("manualKwh")
+    if manual_kwh is None:
+        manual_kwh = body.get("confirmedKwh")
+    preview_only = bool(body.get("previewOnly", False))
 
     if not s3_key and manual_kwh is None:
         return api_response(400, {"error": "Provide either s3Key or manualKwh"})
@@ -35,25 +39,56 @@ def lambda_handler(event, context):
     cycle_start_kwh = float(profile.get("cycleStartKwh", 0.0))
     ocr_result = {
         "kwh": None,
-        "confidence": 100.0,
+        "confidence": float(body.get("ocrConfidence", 100.0)),
         "candidates": [],
         "needsManualReview": False,
-        "source": "MANUAL",
+        "source": str(body.get("ocrSource") or "MANUAL"),
     }
 
     if manual_kwh is not None:
-        detected_kwh = float(manual_kwh)
+        try:
+            detected_kwh = float(manual_kwh)
+        except (TypeError, ValueError):
+            return api_response(400, {"error": "manualKwh must be a valid number"})
+        if detected_kwh < 0:
+            return api_response(400, {"error": "manualKwh must be non-negative"})
         ocr_result["kwh"] = detected_kwh
     else:
         bucket = os.environ["UPLOAD_BUCKET"]
-        print(f"[SlabWatch] Calling Amazon Textract DetectDocumentText on s3://{bucket}/{s3_key}")
-        tex_resp = textract_client.detect_document_text(
-            Document={"S3Object": {"Bucket": bucket, "Name": s3_key}}
-        )
-        blocks = tex_resp.get("Blocks", [])
-        ocr_result = extract_meter_kwh_from_textract(blocks, min_kwh=cycle_start_kwh)
-        ocr_result["source"] = "TEXTRACT"
-        print(f"[SlabWatch] Textract extraction result: {json.dumps(ocr_result)}")
+        print(f"[SlabWatch] Calling Amazon Rekognition DetectText on s3://{bucket}/{s3_key}")
+        try:
+            rek_resp = rekognition_client.detect_text(
+                Image={"S3Object": {"Bucket": bucket, "Name": s3_key}}
+            )
+        except ClientError as exc:
+            err_msg = exc.response.get("Error", {}).get("Message", str(exc))
+            print(f"[SlabWatch] Rekognition error: {err_msg}")
+            return api_response(422, {
+                "error": f"OCR could not process this image ({err_msg}). Please upload a JPG/PNG or enter kWh manually.",
+                "ocr": {"kwh": None, "confidence": 0.0, "candidates": [], "needsManualReview": True, "source": "REKOGNITION"},
+            })
+
+        blocks = [
+            {
+                "BlockType": item.get("Type"),
+                "Text": item.get("DetectedText", ""),
+                "Confidence": item.get("Confidence", 0.0),
+                "Geometry": item.get("Geometry", {}),
+            }
+            for item in rek_resp.get("TextDetections", [])
+        ]
+        ocr_result = extract_meter_kwh_from_rekognition(blocks, min_kwh=cycle_start_kwh)
+        ocr_result["source"] = "REKOGNITION"
+        print(f"[SlabWatch] Rekognition extraction result: {json.dumps(ocr_result)}")
+
+        # Preview mode: return extracted reading + candidates without writing to DB or sending SNS
+        if preview_only:
+            return api_response(200, {
+                "preview": True,
+                "s3Key": s3_key,
+                "ocr": ocr_result,
+                "alertSent": False,
+            })
 
         if ocr_result["kwh"] is None:
             return api_response(422, {

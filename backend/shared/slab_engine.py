@@ -159,9 +159,9 @@ def project_cycle(
     }
 
 
-def extract_meter_kwh_from_textract(blocks: list[dict], min_kwh: float | None = None) -> dict:
+def extract_meter_kwh_from_rekognition(blocks: list[dict], min_kwh: float | None = None) -> dict:
     """
-    Filters Textract LINE/WORD blocks to identify the primary LCD kWh reading.
+    Filters Rekognition LINE/WORD blocks to identify the primary LCD kWh reading.
     Prioritizes larger bounding-box height (main LCD digits are tallest on digital meters)
     and rejects dates, years, serial numbers, and voltage/Hz labels.
     """

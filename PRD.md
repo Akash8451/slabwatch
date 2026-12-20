@@ -15,7 +15,7 @@ Snap a photo of your digital electricity meter to forecast winter heater/geyser 
    - Frontend uploads image directly to S3.
    - Frontend calls `POST /readings/scan` with `s3Key`.
 3. **OCR + Honest Fallback:**
-   - Lambda calls **Amazon Textract (`DetectDocumentText`)**, filters out serial numbers/dates via bounding-box height, and returns `{ kwh, confidence, needsManualReview }`.
+   - Lambda calls **Amazon Rekognition (`DetectText`)**, filters out serial numbers/dates via bounding-box height, and returns `{ kwh, confidence, needsManualReview }`.
    - UI shows the extracted kWh + confidence badge + an inline **"Edit if misread"** button (calls `POST /readings/scan` with `manualKwh`).
 4. **One Sharp Decision (Green / Amber / Red):**
    - Displays projected month-end units, projected bill (INR), and a **Green / Amber / Red** slab gauge.
@@ -39,6 +39,6 @@ All endpoints accept optional header `X-User-Id` (defaults to `demo-user`).
 
 ## 5. Sub-3-Minute Demo Video Plan
 - **0:00-0:25:** Problem — North Indian winter room heaters/geysers silently push households across UPPCL slabs.
-- **0:25-1:25:** Live Amplify URL — upload real meter photo -> show Textract confidence badge -> RED slab gauge -> drag heater-hours savings slider.
-- **1:25-2:25:** AWS Console Proof — show uploaded image in **S3**, raw Textract extraction log in **CloudWatch**, saved reading in **DynamoDB**, and live **SNS** alert email in inbox.
+- **0:25-1:25:** Live Amplify URL — upload real meter photo -> show Rekognition confidence badge -> RED slab gauge -> drag heater-hours savings slider.
+- **1:25-2:25:** AWS Console Proof — show uploaded image in **S3**, raw Rekognition extraction log in **CloudWatch**, saved reading in **DynamoDB**, and live **SNS** alert email in inbox.
 - **2:25-2:50:** Serverless architecture recap & closing.
