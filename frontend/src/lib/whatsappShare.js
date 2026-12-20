@@ -52,7 +52,10 @@ function getRateJumpText(discomCode, cliffThreshold) {
 
 function formatTip(recommendation) {
   const raw = typeof recommendation === 'string' ? recommendation.trim() : '';
-  const cleaned = raw.replace(/^tip:\s*/i, '').trim();
+  const cleaned = raw
+    .replace(/\bRs\.?\s*/gi, '₹')
+    .replace(/^tip:\s*/i, '')
+    .trim();
   return `Tip: ${cleaned || DEFAULT_RECOMMENDATION}`;
 }
 

@@ -21,12 +21,16 @@ export default function CliffMarginGaugeCard({
   const circumference = Math.PI * r;
   const dashOffset = circumference * (1 - arcFill);
 
+  const cleanRecommendation =
+    typeof recommendation === 'string'
+      ? recommendation.replace(/\bRs\.?\s*/gi, '₹')
+      : '';
   const summarySentence =
     hasCuts && savingsInr > 0
       ? `Saving ${dailyCutUnits.toFixed(1)} units/day keeps you at ${Math.round(projectedUnits)} units and saves ₹${formatInr(savingsInr)}.`
-      : recommendation ||
+      : cleanRecommendation ||
         (cliffThreshold
-          ? `Currently at ${pctRaw}% of your ${cliffThreshold}-unit tariff slab cliff.`
+          ? `Currently at ${pctRaw}% of your ${cliffThreshold}-unit base slab limit.`
           : 'Usage is in your top tariff slab.');
 
   return (
@@ -48,8 +52,8 @@ export default function CliffMarginGaugeCard({
 
       {/* Semicircular SVG Arc Gauge */}
       <div className="relative mx-auto my-2 w-full max-w-[210px]">
-        <svg viewBox="0 0 200 118" className="h-auto w-full" role="img" aria-label={`${pctRaw}% of slab cliff used`}>
-          <title>{pctRaw}% of slab cliff budget used</title>
+        <svg viewBox="0 0 200 118" className="h-auto w-full" role="img" aria-label={`${pctRaw}% of base slab limit used`}>
+          <title>{pctRaw}% of base slab limit used</title>
           {/* Track arc */}
           <path
             d="M 26 98 A 74 74 0 0 1 174 98"

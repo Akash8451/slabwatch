@@ -1,28 +1,109 @@
-# SlabWatch — Winter Electricity-Meter OCR & Tariff-Jump Forecaster
+# SlabWatch
 
-Built for **WeMakeDevs x AWS Winter Hacks** (`ap-south-1`).
+**Serverless Winter Electricity-Meter OCR & Tariff-Jump Forecaster** built for **WeMakeDevs x AWS Winter Hacks (`ap-south-1`)**.
 
-## Quick Start (Backend)
+| Link | URL |
+| :--- | :--- |
+| **Live Demo (AWS Amplify)** | _Add your deployed Amplify URL here_ |
+| **Demo Video (<3 min)** | _Add your demo video URL here_ |
+
+---
+
+## The Problem & Solution
+
+- **Winter Tariff Shock:** 2 kW room heaters and storage geysers run quietly during North Indian winters and push households past lower Indian DISCOM slab limits before the monthly bill arrives.
+- **Instant Meter OCR & Forecasting:** Snap or upload a meter photo (or click **Try Sample Meter**); SlabWatch extracts LCD digits with **Amazon Rekognition (`DetectText`)**, projects month-end units, flags the exact day usage crosses the base slab, and sends an **Amazon SNS** email alert on higher-slab projections.
+- **Actionable Appliance Cuts:** Drag live Room Heater, Storage Geyser, and Kettle / Blower sliders to bend the 30-day usage forecast back under the base slab limit, inspect the itemized `₹` bill breakdown, and share a ready-made plan via Family WhatsApp.
+
+## Screenshots
+
+| Higher Slab Active | After Winter Cuts — Safe · Base Rate |
+| :---: | :---: |
+| _Add screenshot (`docs/higher-slab.png` or GitHub attachment)_ | _Add screenshot (`docs/after-cuts.png` or GitHub attachment)_ |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Client["Browser / Mobile (React + Vite on AWS Amplify)"]
+  APIGW["Amazon API Gateway (HTTP API)"]
+  Lambda["AWS Lambda (Python 3.13)"]
+  S3["Amazon S3 (Direct Presigned PUT, 30-day lifecycle)"]
+  Rek["Amazon Rekognition (DetectText)"]
+  DDB["Amazon DynamoDB (Single-Table PK/SK)"]
+  SNS["Amazon SNS (Higher-Slab Email Alerts)"]
+
+  Client --> APIGW
+  APIGW --> Lambda
+  Client -.->|Direct binary PUT| S3
+  Lambda --> S3
+  Lambda --> Rek
+  Lambda --> DDB
+  Lambda --> SNS
+```
+
+## Key Engineering Decisions
+
+| Decision | Why It Matters |
+| :--- | :--- |
+| **Direct-to-S3 Presigned PUTs (`s3v4`, regional `ap-south-1`)** | Keeps binary image uploads off API Gateway and Lambda payloads, cutting latency and request size overhead. |
+| **2-Step `previewOnly` Rekognition Review** | Bounding-box height filtering rejects serial numbers, voltage, and dates, while human confirmation prevents LCD glare misreads from poisoning DynamoDB or firing false SNS alerts. |
+| **Client-Mirrored Tariff Engine** | Enables instant 60fps appliance slider simulation, live SVG forecast bending, and itemized `₹` bill breakdown without spamming Lambda invocations. |
+| **Serverless Cost Profile** | `$0/month` idle footprint (`PAY_PER_REQUEST` DynamoDB + 30-day S3 expiry); `~$0.00125` per meter scan on Amazon Rekognition. |
+
+## Supported Indian DISCOMs
+
+Rates mirrored from [`backend/shared/tariffs.json`](backend/shared/tariffs.json):
+
+| Code | Provider | State | Slab Range (`₹`/unit) | Fixed Charge / kW | Electricity Duty |
+| :--- | :--- | :--- | :--- | :---: | :---: |
+| `UPPCL_URBAN` | UPPCL Urban Domestic (LMV-1, FY 2026-27) | Uttar Pradesh | ₹5.50–₹6.50 (`0–150`, `151–300`, `301+`) | ₹110 | 5% |
+| `UPPCL_RURAL` | UPPCL Rural Metered Domestic (LMV-1, FY 2026-27) | Uttar Pradesh | ₹3.35–₹5.50 (`0–100`, `101–150`, `151–300`, `301+`) | ₹90 | 5% |
+| `DELHI_DOMESTIC` | Delhi Domestic (BSES / TPDDL) | Delhi | ₹3.00–₹8.00 (`0–200`, `201–400`, `401–800`, `801–1200`, `1201+`) | ₹50 | 5% |
+| `BESCOM_KARNATAKA` | BESCOM Domestic (LT-1, FY 2026-27) | Karnataka | ₹4.75–₹7.00 (`0–100`, `101–200`, `201+`) | ₹150 | 5% |
+| `MSEDCL_MAHARASHTRA` | MSEDCL Maharashtra Domestic (LT-1) | Maharashtra | ₹4.71–₹16.64 (`0–100`, `101–300`, `301–500`, `501+`) | ₹125 | 16% |
+
+## API Endpoints
+
+All endpoints accept an optional `X-User-Id` header (defaults to `demo-user`).
+
+| Method & Path | Key Fields | Purpose |
+| :--- | :--- | :--- |
+| `GET /dashboard` | — | Returns user profile, recent readings, latest projection, and `supportedDiscoms`. |
+| `POST /profile` | `discom`, `sanctionedLoadKw`, `cycleStartDay`, `cycleStartKwh`, `alertEmail` | Saves tariff profile and billing-cycle starting meter reading. |
+| `POST /upload-url` | `contentType` (`image/jpeg` or `image/png`) | Generates a short-lived S3 presigned `PUT` URL and `s3Key`. |
+| `POST /readings/scan` | `s3Key` + optional `previewOnly`, or `manualKwh` | Extracts digits via Amazon Rekognition (`previewOnly: true` skips DB write/SNS), or saves a verified/manual reading, computes the cycle projection, and publishes SNS alerts on higher-slab projections. |
+
+## Local & AWS Deployment Quick Start
+
+### Backend (AWS SAM, Python 3.13)
+
 ```bash
-# 1. Run local unit tests
-cd backend
-python -m unittest discover -s tests -v
+# Run unit tests
+PYTHONPATH=backend python -m unittest discover -s backend/tests -v
 
-# 2. Validate, build, and deploy to AWS ap-south-1
-cd ..
+# Validate, build, and deploy to ap-south-1
 sam validate
 sam build
-sam deploy --guided --parameter-overrides AlertEmail="your-email@example.com"
+sam deploy --guided --parameter-overrides AlertEmail="you@example.com"
 ```
-> Confirm the SNS subscription email that AWS sends to your inbox so live RED slab-jump alerts arrive during your demo.
 
-## Quick Start (Frontend)
-Copy the `ApiEndpoint` output from `sam deploy` into `frontend/.env`:
-```env
-VITE_API_BASE_URL=https://<your-api-id>.execute-api.ap-south-1.amazonaws.com/prod
+> Confirm the Amazon SNS subscription email sent to your inbox so live higher-slab alerts arrive during your demo.
+
+### Frontend (React + Vite + Tailwind CSS)
+
+```bash
+cd frontend
+cp .env.example .env
+# Set VITE_API_BASE_URL in frontend/.env to your deployed ApiEndpoint output
+npm ci
+npm run dev      # Local dev server
+npm run build    # Production build (dist/)
 ```
-Then scaffold/run the React + Vite frontend in `frontend/` and connect the GitHub repo to **AWS Amplify**.
 
-## AI Coding Tools Used (Hackathon Disclosure)
-- **Google Gemini** (architecture, PRD/AGENTS specification, AWS SAM template, and Python Lambda scaffolding)
-- **Google Antigravity (Gemini Helium)** / **GitHub Copilot** (frontend iteration and testing)
+Connect the repository to **AWS Amplify** with `frontend` as the app root and set `VITE_API_BASE_URL` as an Amplify environment variable.
+
+## AI Coding Tools Disclosure
+
+- **Google Gemini** — architecture planning, AWS SAM scaffolding, and Lambda/tariff logic.
+- **Antigravity** — frontend implementation, iterative UI/UX refinement, accessibility fixes, and testing.

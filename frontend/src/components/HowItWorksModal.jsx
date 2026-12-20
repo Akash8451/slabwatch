@@ -4,7 +4,7 @@ import { ChevronDown, X } from 'lucide-react';
 const FAQ_ITEMS = [
   {
     q: 'How are slab risk states calculated?',
-    a: 'Projected month-end units are compared against your next DISCOM slab boundary: <85% is GREEN (safe), 85–100% is AMBER (approaching cliff), and >100% is RED (cliff breach).',
+    a: 'Projected month-end units are compared against your base slab threshold: <85% is Safe · Base Rate, 85–100% is Near Rate Jump, and >100% is Higher Slab Active (meaning usage crosses into a higher per-unit rate).',
   },
   {
     q: 'How does Amazon Rekognition meter reading work?',
@@ -15,8 +15,8 @@ const FAQ_ITEMS = [
     a: '1 kW running for 1 hour consumes 1 unit (1 kWh). Cutting a 2.0 kW room heater by 1.5h/day saves 3.0 units/day across the remaining billing cycle days.',
   },
   {
-    q: 'What happens when projected usage hits RED risk?',
-    a: 'SlabWatch publishes an alert email via Amazon SNS to the subscribed topic. Use the Budgeter tab to find exact daily cuts to pull your trajectory back under the cliff.',
+    q: 'What happens when projected usage crosses into a higher slab?',
+    a: 'When your projection hits Higher Slab Active, SlabWatch publishes an alert email via Amazon SNS to subscribed addresses. Use the Budgeter tab to find exact daily cuts to pull your forecast back under the base slab limit.',
   },
   {
     q: 'Which electricity providers are supported?',
@@ -95,7 +95,7 @@ export default function HowItWorksModal({ isOpen, onClose, returnFocusRef }) {
               How SlabWatch Works
             </h2>
             <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[#6B7280]">
-              &lt;85% GREEN · 85–100% AMBER · &gt;100% RED
+              &lt;85% Safe · Base Rate &nbsp;|&nbsp; 85–100% Near Rate Jump &nbsp;|&nbsp; &gt;100% Higher Slab Active
             </p>
           </div>
           <button
