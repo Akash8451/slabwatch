@@ -5,7 +5,7 @@
 | Link | URL |
 | :--- | :--- |
 | **Live App (AWS Amplify)** | [https://slabwatch.amplify.app/](https://slabwatch.amplify.app/) |
-| **Demo Video (<3 min)** | _Coming shortly — recording link_ |
+| **Demo Video (<3 min)** | [https://youtu.be/dWV3p2QVlyc](https://youtu.be/dWV3p2QVlyc) |
 
 ---
 
