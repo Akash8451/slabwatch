@@ -4,8 +4,8 @@
 
 | Link | URL |
 | :--- | :--- |
-| **Live Demo (AWS Amplify)** | _Add your deployed Amplify URL here_ |
-| **Demo Video (<3 min)** | _Add your demo video URL here_ |
+| **Live App (AWS Amplify)** | [https://slabwatch.amplify.app/](https://slabwatch.amplify.app/) |
+| **Demo Video (<3 min)** | _Coming shortly — recording link_ |
 
 ---
 
@@ -17,9 +17,34 @@
 
 ## Screenshots
 
+### Before vs. After Winter Load Cuts
+
 | Higher Slab Active | After Winter Cuts — Safe · Base Rate |
 | :---: | :---: |
-| _Add screenshot (`docs/higher-slab.png` or GitHub attachment)_ | _Add screenshot (`docs/after-cuts.png` or GitHub attachment)_ |
+| ![Default Overview — Higher Slab Active](docs/screenshots/01-overview-higher-slab.png) | ![After 1-Click Avoid rate jump](docs/screenshots/04-overview-after-cuts.png) |
+| *Default Overview — `Higher Slab Active` (`₹1,323`, projected `188 units`, breaches `150-unit` slab around Day 24)* | *After 1-Click `Avoid rate jump` — `148 units` (`−₹251 saved`), `151–300` slab `Avoided`, cuts Room Heater & Geyser by `1.0h/day` each* |
+
+### 2-Step Amazon Rekognition OCR & Multi-Appliance Budgeter
+
+| 2-Step Amazon Rekognition Review | Winter Load Budgeter |
+| :---: | :---: |
+| ![2-Step Amazon Rekognition Review](docs/screenshots/02-rekognition-review.png) | ![Winter Load Budgeter](docs/screenshots/05-budgeter-slab-diff.png) |
+| *2-Step Amazon Rekognition Review (`92.1%` confidence) — human-in-the-loop verification catches LCD decimal drops (`4218` vs `4218.5`) before writing to DynamoDB or triggering SNS* | *Winter Load Budgeter — 3-appliance sliders, live `Slab-by-Slab ₹ Bill Breakdown` diff, and synced 30-day forecast curve* |
+
+<details>
+<summary>More views: Itemized Bill Receipt, AWS Pipeline Trace &amp; Mobile (375px)</summary>
+
+| Itemized Bill Receipt | AWS Pipeline Trace &amp; History |
+| :---: | :---: |
+| ![Itemized Bill Breakdown Modal](docs/screenshots/03-bill-breakdown-modal.png) | ![History and AWS Serverless Pipeline Trace](docs/screenshots/07-history-aws-trace.png) |
+| *1-click itemized energy + fixed + 5% duty receipt &amp; DISCOM tier table* | *Chronological reading deltas, AWS Serverless Pipeline Trace, and 5 supported Indian DISCOMs* |
+
+<p align="center">
+  <img src="docs/screenshots/10-mobile-overview.png" alt="Responsive 375px mobile layout" width="320" /><br />
+  <em>Responsive <code>375px</code> mobile layout — zero horizontal overflow, <code>100</code> Accessibility / Best Practices / SEO</em>
+</p>
+
+</details>
 
 ## Architecture
 
