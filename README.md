@@ -9,11 +9,17 @@
 
 ---
 
-## The Problem & Solution
+## Why SlabWatch?
 
-- **Winter Tariff Shock:** 2 kW room heaters and storage geysers run quietly during North Indian winters and push households past lower Indian DISCOM slab limits before the monthly bill arrives.
-- **Instant Meter OCR & Forecasting:** Snap or upload a meter photo (or click **Try Sample Meter**); SlabWatch extracts LCD digits with **Amazon Rekognition (`DetectText`)**, projects month-end units, flags the exact day usage crosses the base slab, and sends an **Amazon SNS** email alert on higher-slab projections.
-- **Actionable Appliance Cuts:** Drag live Room Heater, Storage Geyser, and Kettle / Blower sliders to bend the 30-day usage forecast back under the base slab limit, inspect the itemized `₹` bill breakdown, and share a ready-made plan via Family WhatsApp.
+Every December and January in North India, electricity bills quietly jump—and most families only find out when the bill lands at the end of the month, when it is too late to do anything about it.
+
+A single 2 kW room heater running for 3 hours a night consumes **180 units a month** on its own. Add a morning storage geyser and a kettle, and a household that normally sits in the cheapest tariff slab crosses into higher per-unit tiers by Week 3. Most Indian homes still have wall-mounted digital meters with no app, no mid-month warning, and no quick way to translate a raw reading like `4125.0 kWh` into *"what will my bill actually be on the 30th?"*
+
+**SlabWatch turns a quick meter photo into a mid-month course correction:**
+
+1. **Snap the meter, skip the math:** Upload a photo of your digital LCD meter (or click **Try Sample Meter**). **Amazon Rekognition** extracts the kWh digits while filtering out serial numbers, dates, and `240V/50Hz` markings—and pauses for a 1-second human review so a glare misread never pollutes your history or triggers a false alert.
+2. **Catch the rate jump early:** SlabWatch compares your pace against your state DISCOM's progressive tariff slabs (UPPCL, Delhi BSES/TPDDL, BESCOM, or MSEDCL), flags the exact day you will cross into a costlier tier, and fires an **Amazon SNS** email alert when higher-slab usage is projected.
+3. **Agree on cuts as a household:** Drag the Room Heater, Storage Geyser, and Kettle sliders (or hit **Avoid rate jump**) to see the exact daily hours to trim, inspect the transparent `₹` bill breakdown (tiered energy + fixed load charge + electricity duty), and share a ready-made action plan straight to the **family WhatsApp group**.
 
 ## Screenshots
 
